@@ -1,11 +1,15 @@
-#!/usr/bin/env node
 // JSON Lines in, object lines out. A line survives only when it decodes as
 // strict UTF-8 and parses as a single JSON value that is an object.
 // Survivors keep their exact original bytes; nothing gets reformatted,
 // reordered, or re-escaped. Arrays, scalars, null, and broken lines drop.
+// The answer file is written even when nothing survives: empty, not missing.
 const fs = require("node:fs");
+const path = require("node:path");
 
-const bytes = fs.readFileSync(process.argv[2]);
+const inDir = process.env.MAKEFUN_INPUT_DIR || "/input";
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+const inName = fs.readdirSync(inDir).find((name) => name.endsWith(".in"));
+const bytes = fs.readFileSync(path.join(inDir, inName));
 const strictUtf8 = new TextDecoder("utf-8", { fatal: true });
 const survivors = [];
 let cursor = 0;
@@ -29,4 +33,8 @@ while (cursor <= bytes.length) {
   if (newlineAt === -1) break;
 }
 
-process.stdout.write(Buffer.concat(survivors));
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(
+  path.join(outDir, inName.replace(/\.in$/, ".out")),
+  Buffer.concat(survivors),
+);
